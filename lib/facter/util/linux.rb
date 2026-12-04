@@ -32,18 +32,26 @@ module Facter
         return false unless Dir.exist?('/proc')
 
         Dir.glob('/proc/[0-9]*/comm').any? do |path|
-          Facter::Util::FileHelper.safe_read(path, nil)&.strip == process_name
+          read_proc_file(path)&.strip == process_name
         end
       end
 
       def self.proc_comm(pid)
-        Facter::Util::FileHelper.safe_read("/proc/#{pid}/comm", nil)&.strip
+        read_proc_file("/proc/#{pid}/comm")&.strip
       end
 
       def self.proc_cmdline(pid)
-        raw = Facter::Util::FileHelper.safe_read("/proc/#{pid}/cmdline", nil)
+        raw = read_proc_file("/proc/#{pid}/cmdline")
         raw&.tr("\0", ' ')
       end
+
+      # A process can exit between listing /proc and reading its files.
+      def self.read_proc_file(path)
+        Facter::Util::FileHelper.safe_read(path, nil)
+      rescue Errno::ENOENT, Errno::ESRCH
+        nil
+      end
+      private_class_method :read_proc_file
     end
   end
 end
