@@ -16,6 +16,8 @@ describe Facter::Resolvers::Windows::Ssh do
       let(:dir_exists) { true }
 
       before do
+        allow(Facter::Util::FileHelper).to receive(:safe_read).with("#{programdata_dir}/ssh/ssh_host_mldsa44_ed25519_key.pub")
+                                                              .and_return(mldsa44ed25519_content)
         allow(Facter::Util::FileHelper).to receive(:safe_read).with("#{programdata_dir}/ssh/ssh_host_ecdsa_key.pub")
                                                               .and_return(ecdsa_content)
         allow(Facter::Util::FileHelper).to receive(:safe_read).with("#{programdata_dir}/ssh/ssh_host_ed25519_key.pub")
@@ -26,7 +28,7 @@ describe Facter::Resolvers::Windows::Ssh do
                                                               .and_return(rsa_content)
       end
 
-      context 'when ecdsa, ed25519 and rsa files exists' do
+      context 'when mldsa44ed25519, ecdsa, ed25519 and rsa files exists' do
         before do
           allow(Facter::Util::Resolvers::SshHelper).to receive(:create_ssh)
             .with('ssh-rsa', load_fixture('rsa_key').read.strip!)
@@ -37,14 +39,19 @@ describe Facter::Resolvers::Windows::Ssh do
           allow(Facter::Util::Resolvers::SshHelper).to receive(:create_ssh)
             .with('ssh-ed25519', load_fixture('ed25519_key').read.strip!)
             .and_return(ed25519_result)
+          allow(Facter::Util::Resolvers::SshHelper).to receive(:create_ssh)
+            .with('ssh-mldsa44-ed25519', load_fixture('mldsa44ed25519_key').read.strip!)
+            .and_return(mldsa44ed25519_result)
         end
 
         let(:ecdsa_exists) { true }
         let(:rsa_exists) { true }
         let(:ed25519_exists) { true }
+        let(:mldsa44ed25519_exists) { true }
         let(:ecdsa_content) { load_fixture('ecdsa').read.strip! }
         let(:rsa_content) { load_fixture('rsa').read.strip! }
         let(:ed25519_content) { load_fixture('ed25519').read.strip! }
+        let(:mldsa44ed25519_content) { load_fixture('mldsa44ed25519').read.strip! }
 
         let(:ecdsa_fingerprint) do
           Facter::Util::Resolvers::FingerPrint.new(
@@ -67,6 +74,13 @@ describe Facter::Resolvers::Windows::Ssh do
           )
         end
 
+        let(:mldsa44ed25519_fingerprint) do
+          Facter::Util::Resolvers::FingerPrint.new(
+            'SSHFP -1 1 418ec12b15b8cd5a06e419cab7f80ea568e07bca',
+            'SSHFP -1 2 ee7a360a3607b0882e45a3e340d8943117eaaeab416a255d5030f421c8914510'
+          )
+        end
+
         let(:ecdsa_result) do
           Facter::Util::Resolvers::Ssh.new(ecdsa_fingerprint, 'ecdsa-sha2-nistp256', ecdsa_content, 'ecdsa')
         end
@@ -79,8 +93,12 @@ describe Facter::Resolvers::Windows::Ssh do
           Facter::Util::Resolvers::Ssh.new(ed25519_fingerprint, 'ssh-ed22519', ed25519_content, 'ed25519')
         end
 
+        let(:mldsa44ed25519_result) do
+          Facter::Util::Resolvers::Ssh.new(mldsa44ed25519_fingerprint, 'ssh-mldsa44-ed25519', mldsa44ed25519_content, 'mldsa44ed25519')
+        end
+
         it 'returns ssh fact' do
-          expect(Facter::Resolvers::Windows::Ssh.resolve(:ssh)).to eq([rsa_result, ecdsa_result, ed25519_result])
+          expect(Facter::Resolvers::Windows::Ssh.resolve(:ssh)).to eq([rsa_result, ecdsa_result, ed25519_result, mldsa44ed25519_result])
         end
       end
 
@@ -88,6 +106,7 @@ describe Facter::Resolvers::Windows::Ssh do
         let(:ecdsa_content) { '' }
         let(:rsa_content) { '' }
         let(:ed25519_content) { '' }
+        let(:mldsa44ed25519_content) { '' }
 
         it 'returns nil' do
           expect(Facter::Resolvers::Windows::Ssh.resolve(:ssh)).to be_nil

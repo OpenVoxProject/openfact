@@ -1690,6 +1690,26 @@ ssh:
                 type:
                     type: string
                     description: The exact type of the key, i.e. "ssh-rsa".
+        mldsa44ed25519:
+            type: map
+            description: Represents the public key and fingerprints for the ML-DSA-44 / Ed25519 algorithm.
+            elements:
+                fingerprints:
+                    type: map
+                    description: Represents fingerprint information.
+                    elements:
+                        sha1:
+                            type: string
+                            description: The SHA1 fingerprint of the public key.
+                        sha256:
+                            type: string
+                            description: The SHA256 fingerprint of the public key.
+                key:
+                    type: string
+                    description: The ML-DSA-44 / Ed25519 public key.
+                type:
+                    type: string
+                    description: The exact type of the key, i.e. "ssh-mldsa44-ed25519".
 
 ssh<algorithm>key:
     pattern: ^ssh\w*key$
