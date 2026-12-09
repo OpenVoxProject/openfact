@@ -137,7 +137,7 @@ describe Facter::Util::Resolvers::Http do
       before do
         stub_const('Socket', socket_spy)
         stub_request(http_verb, url)
-        allow(Socket).to receive(:tcp).with('169.254.169.254', 80, { connect_timeout: 10 })
+        allow(Socket).to receive(:tcp).with('169.254.169.254', 80, { connect_timeout: 10 }).and_return(probe_socket)
       end
 
       it 'uses the desired value' do

@@ -9,7 +9,7 @@ describe Facter::Resolvers::Ec2 do
   let(:token_uri) { "#{base_uri}/api/token" }
 
   before do
-    allow(Socket).to receive(:tcp) if Gem.win_platform?
+    allow(Socket).to receive(:tcp).and_return(instance_spy(Socket)) if Gem.win_platform?
   end
 
   after do
