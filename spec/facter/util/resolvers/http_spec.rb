@@ -103,6 +103,14 @@ describe Facter::Util::Resolvers::Http do
   RSpec.shared_examples 'an http request on windows' do
     it_behaves_like 'an http request'
 
+    it 'closes the socket used to check that the target is reachable' do
+      stub_request(http_verb, url).to_return(status: 200, body: 'success')
+
+      http.send(client_method, url)
+
+      expect(probe_socket).to have_received(:close)
+    end
+
     context 'when host is unreachable' do
       before do
         allow(Socket).to receive(:tcp)
@@ -196,11 +204,13 @@ describe Facter::Util::Resolvers::Http do
   end
 
   context 'when windows' do
+    let(:probe_socket) { instance_spy(Socket) }
+
     before do
       # The Windows implementation of sockets does not respect net/http
       # timeouts, so the http client checks if the target is reachable using Socket.tcp
       allow(Gem).to receive(:win_platform?).and_return(true)
-      allow(Socket).to receive(:tcp).with('169.254.169.254', 80, { connect_timeout: 0.6 })
+      allow(Socket).to receive(:tcp).with('169.254.169.254', 80, { connect_timeout: 0.6 }).and_return(probe_socket)
     end
 
     describe '#get_request' do
