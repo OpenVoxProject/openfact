@@ -5,15 +5,15 @@ describe Facter::Resolvers::Linux::Networking do
 
   describe '#resolve' do
     before do
-      allow(Facter::Core::Execution).to receive(:execute)
-        .with('ip link show', logger: an_instance_of(Facter::Log)).and_return(load_fixture('ip_link_show').read)
+      allow(Facter::Core::Execution).to receive(:execute_command)
+        .with('ip --json link show', on_fail: nil, logger: an_instance_of(Facter::Log)).and_return([load_fixture('ip_link_show').read, ''])
       allow(Facter::Util::Linux::SocketParser).to receive(:retrieve_interfaces)
         .and_return(socket_interfaces)
       allow(Facter::Util::Linux::Dhcp).to receive(:dhcp)
-        .with('lo', '1', an_instance_of(Facter::Log))
+        .with('lo', 1, an_instance_of(Facter::Log))
         .and_return('10.32.22.9')
       allow(Facter::Util::Linux::Dhcp).to receive(:dhcp)
-        .with('ens160', '2', an_instance_of(Facter::Log))
+        .with('ens160', 2, an_instance_of(Facter::Log))
         .and_return('10.32.22.10')
       allow(Facter::Util::Linux::RoutingTable).to receive(:read_routing_table)
         .and_return([[{ interface: 'ens192', ip: '10.16.125.217' }], []])
@@ -73,6 +73,7 @@ describe Facter::Resolvers::Linux::Networking do
               network: '::1', scope6: 'host', flags: ['permanent'] }
           ],
           dhcp: '10.32.22.9',
+          index: 1,
           ip: '127.0.0.1',
           ip6: '::1',
           mtu: 65_536,
@@ -85,6 +86,7 @@ describe Facter::Resolvers::Linux::Networking do
           scope6: 'host'
         },
         'ens160' => {
+          alias: 'Core: backbone',
           bindings: [
             { address: '10.16.119.155', netmask: '255.255.240.0', network: '10.16.112.0' },
             { address: '10.16.127.70', netmask: '255.255.240.0', network: '10.16.112.0' }
@@ -95,6 +97,7 @@ describe Facter::Resolvers::Linux::Networking do
           ],
           dhcp: '10.32.22.10',
           duplex: 'full',
+          index: 2,
           ip: '10.16.119.155',
           ip6: 'fe80::250:56ff:fe9a:8481',
           mac: '00:50:56:9a:61:46',
@@ -117,6 +120,34 @@ describe Facter::Resolvers::Linux::Networking do
 
     it 'returns the primary interface' do
       expect(networking_linux.resolve(:primary_interface)).to eq('ens160')
+    end
+
+    context 'when ip does not support json' do
+      context 'when it return an error successfully' do
+        before do
+          allow(Facter::Core::Execution).to receive(:execute_command)
+            .with('ip --json link show', on_fail: nil, logger: an_instance_of(Facter::Log)).and_return([nil, ''])
+          allow(Facter::Core::Execution).to receive(:execute)
+            .with('ip --oneline link show', logger: an_instance_of(Facter::Log)).and_return(load_fixture('ip_link_show_legacy').read)
+        end
+
+        it 'returns all the interfaces' do
+          expect(networking_linux.resolve(:interfaces)).to eq(result)
+        end
+      end
+
+      context 'when it does not return an error successfully' do
+        before do
+          allow(Facter::Core::Execution).to receive(:execute_command)
+            .with('ip --json link show', on_fail: nil, logger: an_instance_of(Facter::Log)).and_return(['', 'error'])
+          allow(Facter::Core::Execution).to receive(:execute)
+            .with('ip --oneline link show', logger: an_instance_of(Facter::Log)).and_return(load_fixture('ip_link_show_legacy').read)
+        end
+
+        it 'returns all the interfaces' do
+          expect(networking_linux.resolve(:interfaces)).to eq(result)
+        end
+      end
     end
 
     context 'when caching' do
@@ -157,6 +188,7 @@ describe Facter::Resolvers::Linux::Networking do
 
       let(:result_with_127_first) do
         {
+          alias: 'Core: backbone',
           bindings: [
             { address: '127.0.0.1', netmask: '255.0.0.0', network: '10.16.112.0' },
             { address: '10.16.127.70', netmask: '255.255.240.0', network: '10.16.112.0' }
@@ -167,6 +199,7 @@ describe Facter::Resolvers::Linux::Networking do
           ],
           dhcp: '10.32.22.10',
           duplex: 'full',
+          index: 2,
           ip: '10.16.127.70',
           ip6: 'fe80::250:56ff:fe9a:8481',
           mac: '00:50:56:9a:61:46',
@@ -189,7 +222,7 @@ describe Facter::Resolvers::Linux::Networking do
 
     context 'when dhcp is not available on the os' do
       before do
-        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('lo', '1', an_instance_of(Facter::Log)).and_return(nil)
+        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('lo', 1, an_instance_of(Facter::Log)).and_return(nil)
       end
 
       it 'does not add dhcp to lo interface' do
@@ -218,12 +251,14 @@ describe Facter::Resolvers::Linux::Networking do
 
       it 'adds it to the bindings list' do
         expected = {
+          alias: 'Core: backbone',
           bindings: [
             { address: '10.16.119.155', netmask: '255.255.240.0', network: '10.16.112.0' },
             { address: '10.16.125.217' }
           ],
           dhcp: '10.32.22.10',
           duplex: 'full',
+          index: 2,
           ip: '10.16.119.155',
           mac: '00:50:56:9a:61:46',
           mtu: 1500,
@@ -289,6 +324,7 @@ describe Facter::Resolvers::Linux::Networking do
               { address: '::1', netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
                 network: '::1', scope6: 'host', flags: ['permanent'] }
             ],
+            index: 1,
             ip6: '::1',
             mtu: 65_536,
             netmask6: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
@@ -298,11 +334,13 @@ describe Facter::Resolvers::Linux::Networking do
             scope6: 'host'
           },
           'ens160' => {
+            alias: 'Core: backbone',
             bindings6: [
               { address: 'fe80::250:56ff:fe9a:8481', netmask: 'ffff:ffff:ffff:ffff::',
                 network: 'fe80::', scope6: 'link', flags: ['permanent'] }
             ],
             duplex: 'full',
+            index: 2,
             ip6: 'fe80::250:56ff:fe9a:8481',
             mac: '00:50:56:9a:61:46',
             mtu: 1500,
@@ -319,8 +357,8 @@ describe Facter::Resolvers::Linux::Networking do
       before do
         allow(Facter::Util::Resolvers::Networking::PrimaryInterface).to receive(:read_from_proc_route).and_return(nil)
         allow(Facter::Util::Resolvers::Networking::PrimaryInterface).to receive(:read_from_ip_route).and_return(nil)
-        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('lo', '1', an_instance_of(Facter::Log)).and_return(nil)
-        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('ens160', '2', an_instance_of(Facter::Log)).and_return(nil)
+        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('lo', 1, an_instance_of(Facter::Log)).and_return(nil)
+        allow(Facter::Util::Linux::Dhcp).to receive(:dhcp).with('ens160', 2, an_instance_of(Facter::Log)).and_return(nil)
         allow(File).to receive(:exist?).with('/proc/net/if_inet6').and_return(true)
         allow(Facter::Util::FileHelper).to receive(:safe_read)
           .with('/proc/net/if_inet6', nil).and_return(load_fixture('proc_net_if_inet6').read)
