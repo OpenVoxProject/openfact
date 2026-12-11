@@ -77,9 +77,11 @@ module Facter
             request = request_obj(headers, uri, request_type)
 
             # The Windows implementation of sockets does not respect net/http
-            # timeouts, so check if the target is reachable in a different way
+            # timeouts, so check if the target is reachable in a different way.
+            # Close the probe socket right away: leaving it to the garbage
+            # collector leaks one connection per request.
             if Gem.win_platform?
-              Socket.tcp(uri.host, uri.port, connect_timeout: timeouts[:connection] || CONNECTION_TIMEOUT)
+              Socket.tcp(uri.host, uri.port, connect_timeout: timeouts[:connection] || CONNECTION_TIMEOUT).close
             end
 
             # Make the request
