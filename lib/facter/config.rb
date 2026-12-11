@@ -199,10 +199,12 @@ module Facter
           sshrsakey
           sshecdsakey
           sshed25519key
+          sshmldsa44ed25519key
           sshfp_dsa
           sshfp_rsa
           sshfp_ecdsa
           sshfp_ed25519
+          sshfp_mldsa44ed25519
         ],
         'system profiler' => %w[
           system_profiler

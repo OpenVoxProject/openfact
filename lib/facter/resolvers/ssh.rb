@@ -5,7 +5,9 @@ module Facter
     class Ssh < BaseResolver
       init_resolver
 
-      FILE_NAMES = %w[ssh_host_rsa_key.pub ssh_host_dsa_key.pub ssh_host_ecdsa_key.pub ssh_host_ed25519_key.pub].freeze
+      FILE_NAMES = %w[ssh_host_rsa_key.pub ssh_host_dsa_key.pub
+                      ssh_host_ecdsa_key.pub ssh_host_ed25519_key.pub
+                      ssh_host_mldsa44_ed25519_key.pub].freeze
       FILE_PATHS = %w[/etc/ssh /usr/local/etc/ssh /etc /usr/local/etc /etc/opt/ssh].freeze
 
       class << self

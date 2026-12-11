@@ -3,7 +3,7 @@
 describe Facter::Resolvers::Ssh do
   describe '#folders' do
     let(:paths) { %w[/etc/ssh /usr/local/etc/ssh /etc /usr/local/etc /etc/opt/ssh] }
-    let(:file_names) { %w[ssh_host_rsa_key.pub ssh_host_ecdsa_key.pub ssh_host_ed25519_key.pub] }
+    let(:file_names) { %w[ssh_host_rsa_key.pub ssh_host_ecdsa_key.pub ssh_host_ed25519_key.pub ssh_host_mldsa44_ed25519_key.pub] }
 
     before do
       paths.each { |path| allow(File).to receive(:directory?).with(path).and_return(false) unless path == '/etc' }
@@ -91,6 +91,20 @@ describe Facter::Resolvers::Ssh do
           'SSHFP 3 2 b74da480da3411a79abf37d0bcfbbcaa8c1dbfc6a983365276b3c7f0c7a8de3e'
         )
         Facter::Util::Resolvers::Ssh.new(fingerprint, *content.strip.split(' '), 'ecdsa')
+      end
+
+      include_examples 'an ssh key'
+    end
+
+    context 'when mldsa44ed25519' do
+      let(:path) { '/etc/ssh_host_mldsa44_ed25519_key.pub' }
+      let(:content) { load_fixture('mldsa44ed25519').read }
+      let(:result) do
+        fingerprint = Facter::Util::Resolvers::FingerPrint.new(
+          'SSHFP -1 1 418ec12b15b8cd5a06e419cab7f80ea568e07bca',
+          'SSHFP -1 2 ee7a360a3607b0882e45a3e340d8943117eaaeab416a255d5030f421c8914510'
+        )
+        Facter::Util::Resolvers::Ssh.new(fingerprint, *content.strip.split(' '), 'mldsa44ed25519')
       end
 
       include_examples 'an ssh key'
