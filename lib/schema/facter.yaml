@@ -1030,6 +1030,9 @@ networking:
                     type: map
                     description: Represents a network interface.
                     elements:
+                        alias:
+                            type: string
+                            description: The alias of the network interface, as reported by iproute2.
                         bindings:
                             type: array
                             description: The array of IPv4 address bindings for the interface.
@@ -1051,6 +1054,9 @@ networking:
                         groups:
                             type: array
                             description: The interface groups that the network interface belongs to, as reported by ifconfig.
+                        index:
+                            type: integer
+                            description: The index of the network interface, as reported by iproute2.
                         ip:
                             type: ip
                             description: The IPv4 address for the network interface.
