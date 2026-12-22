@@ -7,12 +7,12 @@ describe Facts::Openwrt::Os::Release do
     before do
       allow(Facter::Resolvers::SpecificReleaseFile).to receive(:resolve)
         .with(:release, { release_file: '/etc/openwrt_version',
-                          regex: /^(\d+.\d+.*)/ })
+                          regex: /^(\d+\.\d+.*)/ })
         .and_return(value)
     end
 
     context 'when version is retrieved from specific file' do
-      let(:value) { /^(\d+.\d+.*)/.match('19.4') }
+      let(:value) { /^(\d+\.\d+.*)/.match('19.4') }
       let(:release) { { 'full' => '19.4', 'major' => '19', 'minor' => '4' } }
 
       it 'returns operating system name fact' do
@@ -50,6 +50,34 @@ describe Facts::Openwrt::Os::Release do
           expect(fact.call_the_resolver).to be_an_instance_of(Facter::ResolvedFact).and \
             have_attributes(name: 'os.release', value: nil)
         end
+      end
+    end
+  end
+
+  describe 'parsing /etc/openwrt_version' do
+    subject(:release) { Facts::Openwrt::Os::Release.new.call_the_resolver.first.value }
+
+    before do
+      Facter::Resolvers::SpecificReleaseFile.invalidate_cache
+      allow(Facter::Util::FileHelper).to receive(:safe_read).with('/etc/openwrt_version', nil).and_return(content)
+      allow(Facter::Resolvers::OsRelease).to receive(:resolve).with(:version_id).and_return('9.1.6')
+    end
+
+    after { Facter::Resolvers::SpecificReleaseFile.invalidate_cache }
+
+    context 'when it contains a version' do
+      let(:content) { "23.05.5\n" }
+
+      it 'uses the version from the file' do
+        expect(release).to eq('full' => '23.05.5', 'major' => '23', 'minor' => '05')
+      end
+    end
+
+    context 'when it contains a commit hash starting with a digit' do
+      let(:content) { "78e857ffe2ee5239e8bd23fcb153b7abf55ab676\n" }
+
+      it 'falls back to VERSION_ID from os-release' do
+        expect(release).to eq('full' => '9.1.6', 'major' => '9', 'minor' => '1')
       end
     end
   end
