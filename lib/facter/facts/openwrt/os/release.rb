@@ -20,7 +20,7 @@ module Facts
         def from_specific_file
           version = Facter::Resolvers::SpecificReleaseFile.resolve(:release,
                                                                    { release_file: '/etc/openwrt_version',
-                                                                     regex: /^(\d+.\d+.*)/ })
+                                                                     regex: /^(\d+\.\d+.*)/ })
           Facter::Util::Facts.release_hash_from_matchdata(version)
         end
 
