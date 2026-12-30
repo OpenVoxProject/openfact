@@ -40,6 +40,10 @@ describe Facter::Util::Facts do
       expect(facts_util.discover_family('Manjaro')).to eq('Archlinux')
     end
 
+    it "discovers Artix's family" do
+      expect(facts_util.discover_family('Artix')).to eq('Archlinux')
+    end
+
     it "discovers Mandriva's family" do
       expect(facts_util.discover_family('Mandriva')).to eq('Mandrake')
     end
