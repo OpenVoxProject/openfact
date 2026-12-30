@@ -26,11 +26,13 @@ module Facter
 
           def add_info_from_socket_reader
             @fact_list[:interfaces] = Facter::Util::Linux::SocketParser.retrieve_interfaces(log)
-            mtu_and_indexes = interfaces_mtu_and_index
+            mtu_indexes_and_aliases = interfaces_mtu_index_and_alias
 
             @fact_list[:interfaces].each_pair do |interface_name, iface|
-              mtu(interface_name, mtu_and_indexes, iface)
-              dhcp(interface_name, mtu_and_indexes, iface)
+              index(interface_name, mtu_indexes_and_aliases, iface)
+              ifalias(interface_name, mtu_indexes_and_aliases, iface)
+              mtu(interface_name, mtu_indexes_and_aliases, iface)
+              dhcp(interface_name, mtu_indexes_and_aliases, iface)
               operstate(interface_name, iface)
               physical(interface_name, iface)
               linkspeed(interface_name, iface)
@@ -40,15 +42,31 @@ module Facter
             end
           end
 
-          def interfaces_mtu_and_index
-            mtu_and_indexes = {}
-            output = Facter::Core::Execution.execute('ip link show', logger: log)
-            output.each_line do |line|
-              next unless line.include?('mtu')
+          def interfaces_mtu_index_and_alias
+            mtu_indexes_and_aliases = {}
 
-              parse_ip_command_line(line, mtu_and_indexes)
+            output, stderr = Facter::Core::Execution.execute_command('ip --json link show', on_fail: nil, logger: log)
+            if output.nil? || !stderr.empty?
+              # ip implementation doesn't support --json, falling back to legacy parsing
+              # if exit code is != 0 it does not return nil, so we need to be sure stderr is not empty
+              output = Facter::Core::Execution.execute('ip --oneline link show', logger: log)
+              output.each_line do |line|
+                next unless line.include?('mtu')
+
+                parse_ip_link_legacy_output(line, mtu_indexes_and_aliases)
+              end
+            else
+              JSON.parse(output).each do |iface|
+                name = iface['ifname']
+                mtu_indexes_and_aliases[name] = {
+                  index: iface['ifindex'],
+                  mtu: iface['mtu'],
+                  alias: iface['ifalias']
+                }
+              end
             end
-            mtu_and_indexes
+
+            mtu_indexes_and_aliases
           end
 
           def operstate(interface_name, iface)
@@ -84,22 +102,33 @@ module Facter
             end
           end
 
-          def parse_ip_command_line(line, mtu_and_indexes)
+          def parse_ip_link_legacy_output(line, mtu_indexes_and_aliases)
             mtu = line.match(/mtu (\d+)/)&.captures&.first&.to_i
             index_tokens = line.split(':')
-            index = index_tokens[0].strip
+            index = index_tokens[0].strip&.to_i
             # vlans are displayed as <vlan_name>@<physical_interface>
             name = index_tokens[1].split('@').first.strip
-            mtu_and_indexes[name] = { index: index, mtu: mtu }
+            ifalias = line.match(/alias ([^\\]+?)\s*(?:\\|$)/)&.captures&.first
+            mtu_indexes_and_aliases[name] = { index: index, mtu: mtu, alias: ifalias }
           end
 
-          def mtu(interface_name, mtu_and_indexes, iface)
-            mtu = mtu_and_indexes.dig(interface_name, :mtu)
+          def index(interface_name, mtu_indexes_and_aliases, iface)
+            index = mtu_indexes_and_aliases.dig(interface_name, :index)
+            iface[:index] = index unless index.nil?
+          end
+
+          def ifalias(interface_name, mtu_indexes_and_aliases, iface)
+            ifalias = mtu_indexes_and_aliases.dig(interface_name, :alias)
+            iface[:alias] = ifalias unless ifalias.nil?
+          end
+
+          def mtu(interface_name, mtu_indexes_and_aliases, iface)
+            mtu = mtu_indexes_and_aliases.dig(interface_name, :mtu)
             iface[:mtu] = mtu unless mtu.nil?
           end
 
-          def dhcp(interface_name, mtu_and_indexes, iface)
-            dhcp = Facter::Util::Linux::Dhcp.dhcp(interface_name, mtu_and_indexes.dig(interface_name, :index), log)
+          def dhcp(interface_name, mtu_indexes_and_aliases, iface)
+            dhcp = Facter::Util::Linux::Dhcp.dhcp(interface_name, mtu_indexes_and_aliases.dig(interface_name, :index), log)
             iface[:dhcp] = dhcp unless dhcp.nil?
           end
 
