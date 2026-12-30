@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.7.5](https://github.com/openvoxproject/openfact/tree/5.7.5) (2026-12-30)
+
+[Full Changelog](https://github.com/openvoxproject/openfact/compare/5.7.4...5.7.5)
+
+**Fixed bugs:**
+
+- \[Bug\]: os.release reports a commit hash on TurrisOS \(OpenWrt\) [\#300](https://github.com/OpenVoxProject/openfact/issues/300)
+- \[Bug\]: Race condition in process\_running? causes incomplete networking facts \(regression from \#74\) [\#262](https://github.com/OpenVoxProject/openfact/issues/262)
+- \[Backport 5.x\] Close the reachability probe socket on Windows [\#310](https://github.com/OpenVoxProject/openfact/pull/310) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- \[Backport 5.x\] fix\(openwrt\): escape dot in os.release regex [\#309](https://github.com/OpenVoxProject/openfact/pull/309) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- \[Backport 5.x\] Ignore processes that exit while reading /proc [\#295](https://github.com/OpenVoxProject/openfact/pull/295) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+
+**Closed issues:**
+
+- Windows: HTTP reachability probe leaks one socket per request, EC2 metadata crawl fails [\#289](https://github.com/OpenVoxProject/openfact/issues/289)
+
 ## [5.7.4](https://github.com/openvoxproject/openfact/tree/5.7.4) (2026-11-18)
 
 [Full Changelog](https://github.com/openvoxproject/openfact/compare/5.7.3...5.7.4)
