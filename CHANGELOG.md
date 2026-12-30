@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.3.0](https://github.com/openvoxproject/openfact/tree/6.3.0) (2026-12-30)
+
+[Full Changelog](https://github.com/openvoxproject/openfact/compare/6.2.3...6.3.0)
+
+**Implemented enhancements:**
+
+- \[Feature request\]: Add support for mldsa44-ed25519 SSH host keys [\#280](https://github.com/OpenVoxProject/openfact/issues/280)
+- Add support for ML-DSA-44 ED25519 ssh keys [\#286](https://github.com/OpenVoxProject/openfact/pull/286) ([FredL69](https://github.com/FredL69))
+- feat\(resolver/linux/networking\): support for ifalias and ifindex [\#285](https://github.com/OpenVoxProject/openfact/pull/285) ([LeGmask](https://github.com/LeGmask))
+- Add first-class Artix support [\#277](https://github.com/OpenVoxProject/openfact/pull/277) ([binford2k](https://github.com/binford2k))
+- Add OPNsense as FreeBSD variant [\#257](https://github.com/OpenVoxProject/openfact/pull/257) ([fraenki](https://github.com/fraenki))
+
+**Fixed bugs:**
+
+- \[Bug\]: os.release reports a commit hash on TurrisOS \(OpenWrt\) [\#300](https://github.com/OpenVoxProject/openfact/issues/300)
+- \[Bug\]: Race condition in process\_running? causes incomplete networking facts \(regression from \#74\) [\#262](https://github.com/OpenVoxProject/openfact/issues/262)
+- fix\(openwrt\): escape dot in os.release regex [\#301](https://github.com/OpenVoxProject/openfact/pull/301) ([VILJkid](https://github.com/VILJkid))
+- Close the reachability probe socket on Windows [\#290](https://github.com/OpenVoxProject/openfact/pull/290) ([cvauvarin](https://github.com/cvauvarin))
+- Ignore processes that exit while reading /proc [\#267](https://github.com/OpenVoxProject/openfact/pull/267) ([nicodarge](https://github.com/nicodarge))
+
+**Closed issues:**
+
+- Windows: HTTP reachability probe leaks one socket per request, EC2 metadata crawl fails [\#289](https://github.com/OpenVoxProject/openfact/issues/289)
+
 ## [6.2.3](https://github.com/openvoxproject/openfact/tree/6.2.3) (2026-11-17)
 
 [Full Changelog](https://github.com/openvoxproject/openfact/compare/6.2.2...6.2.3)
