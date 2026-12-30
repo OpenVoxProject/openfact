@@ -1032,7 +1032,7 @@ networking:
                     elements:
                         alias:
                             type: string
-                            description: The alias of the network interface, as reported by iproute2.
+                            description: The alias of the network interface, as reported by ip(8).
                         bindings:
                             type: array
                             description: The array of IPv4 address bindings for the interface.
@@ -1056,7 +1056,7 @@ networking:
                             description: The interface groups that the network interface belongs to, as reported by ifconfig.
                         index:
                             type: integer
-                            description: The index of the network interface, as reported by iproute2.
+                            description: The index of the network interface, as reported by ip(8).
                         ip:
                             type: ip
                             description: The IPv4 address for the network interface.
